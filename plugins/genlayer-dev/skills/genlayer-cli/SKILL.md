@@ -8,13 +8,13 @@ allowed-tools:
 
 # GenLayer CLI
 
-The `genlayer` CLI manages contract deployment, interaction, transaction inspection, and network configuration. Works with GenLayer Studio (local), studio.genlayer.com, and Testnet Bradbury.
+The `genlayer` CLI manages contract deployment, interaction, transaction inspection, and network configuration. Works with GenLayer Studio (local), studio.genlayer.com, Testnet Clarke, and Testnet Bradbury.
 
 ## Setup
 
 ```bash
 npm install -g genlayer
-genlayer --version    # 0.40.0 or later
+genlayer --version    # 0.40.0 or later; 0.40.2 or later for Testnet Clarke
 ```
 
 Studio v0.123 and later (`studionet`, `studio-dev`, a current `localnet`) run Consensus v0.6 and need CLI 0.40.0 or later. Older CLIs send no fees, so the network rejects every `deploy` and `write`. The matching SDK line is `genlayer-js` 2.0.0, `genlayer-py` 0.19.0, and `genlayer-test` 0.30.0, all published on npm and PyPI on 2026-11-23. Upgrade an existing install with `npm install -g genlayer@latest`. See the [Consensus v0.6 migration guide](https://docs.genlayer.com/developers/consensus-v06-migration).
@@ -23,18 +23,20 @@ Studio v0.123 and later (`studionet`, `studio-dev`, a current `localnet`) run Co
 
 ```bash
 genlayer network set                    # Interactive selector
-genlayer network set testnet-bradbury   # Direct
+genlayer network set testnet-clarke     # Direct
 genlayer network info                   # Show current network config
 genlayer network list                   # List all networks
 ```
 
-Networks: `localnet`, `studionet` (studio.genlayer.com), `studio-dev` (studio-dev.genlayer.com, release-candidate preview, may reset), `testnet-asimov`, `testnet-bradbury`
+Networks: `localnet`, `studionet` (studio.genlayer.com), `studio-dev` (studio-dev.genlayer.com, release-candidate preview, may reset), `testnet-clarke`, `testnet-bradbury`. Testnet Asimov is retired.
+
+**Note**: Testnet Clarke and Testnet Bradbury run on the same chain (ID 4221) with different consensus contracts. A matching chain ID does not prove you are on the right network: check `genlayer network info` before deploying.
 
 **Note**: `studionet` is no longer gasless. Since Studio v0.123 every `deploy` and `write` must carry a fee distribution and a fee deposit, or it reverts with `FeesDistributionMissing`. It still needs no funding: an account with a 0 GEN balance can deploy and write when the transaction carries the estimated fees. See **Fees**.
 
 **Note**: `studionet` is rate-limited per IP — **60 req/min, 1000 req/hr, 10000 req/day**. Limits aren't permanent — batching many `deploy`/`write` calls trips `-32429` / HTTP 429 and further requests are rejected until the window resets (next minute / hour / day cycle). `-32028` signals the pending-queue cap — **up to 32 in-flight txs per sender**; a separate cap also applies per contract. Throttle batch scripts, wait for receipts between submissions, or use `localnet` for heavy batches.
 
-**Always use `genlayer network set` instead of `--rpc`** for built-in networks. The `--rpc` flag bypasses the chain configuration (consensus contract ABI, `isStudio` flag, etc.) and will cause transaction polling failures. Only use `--rpc` for custom/private networks not in the built-in list.
+**Switch networks with `genlayer network set`, never with `--rpc`.** `--rpc` changes only the endpoint: the CLI keeps the consensus contract addresses and the `isStudio` flag of the selected network. Pointing `--rpc` at another network therefore sends transactions to the wrong contracts or breaks receipt polling, and between Clarke and Bradbury the shared chain ID hides the mistake. Use `--rpc` only for another endpoint of the network you selected, such as your own node. For a network that is not built in, create a profile with `genlayer network add`.
 
 ## Account Management
 
@@ -77,7 +79,7 @@ New accounts start with 0 GEN. Funding requirements depend on the network:
 
 **StudioNet needs no funding, but it is not gasless.** Accounts with 0 GEN can deploy and interact with contracts as long as each `deploy` and `write` carries the estimated fees (see **Fees**). Skip the faucet when using StudioNet. A zero balance before the first transaction is normal; afterwards the balance shows the refunded part of the fee deposit.
 
-For **testnets** (Bradbury, Asimov), fund the account before deploying or writing.
+For **testnets** (Clarke, Bradbury), fund the account before deploying or writing.
 
 **Faucet**: [https://testnet-faucet.genlayer.foundation/](https://testnet-faucet.genlayer.foundation/)
 
@@ -85,7 +87,7 @@ For **testnets** (Bradbury, Asimov), fund the account before deploying or writin
 2. Go to the faucet URL, paste the address, and claim 100 GEN (once per 24 hours)
 3. Verify: `genlayer account` should show the updated balance
 
-The faucet uses Cloudflare Turnstile and cannot be automated from CLI -- the user must claim manually in a browser. Works for both Testnet Bradbury and Testnet Asimov.
+The faucet uses Cloudflare Turnstile and cannot be automated from CLI -- the user must claim manually in a browser. The claim funds the address on chain 4221, which Testnet Clarke and Testnet Bradbury share.
 
 ## Fees
 
@@ -251,6 +253,6 @@ genlayer new myproject --path ./projects/
 ```bash
 genlayer config get                         # Show all config
 genlayer config get network                 # Specific key
-genlayer config set network=testnet-bradbury
+genlayer config set network=testnet-clarke
 genlayer config reset network               # Restore default
 ```

@@ -1,6 +1,6 @@
 {
   "name": "genlayer-dev",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Development skills for GenLayer intelligent contracts: pinned GenVM runner versions, linting, direct mode tests, and integration tests.",
   "author": {
     "name": "GenLayer Labs",
