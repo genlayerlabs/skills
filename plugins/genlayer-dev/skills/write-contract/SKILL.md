@@ -27,12 +27,14 @@ runner dependency header.
 
 The pin must name a runner **the target network's GenVM actually ships**.
 Pins are per network, not universal: check them with the dry-runs below
-whenever a network upgrades its GenVM. Today Studio and Testnet Bradbury ship
-the same runner (Studio verified 2026-11-23, Bradbury 2026-11-25):
+whenever a network upgrades its GenVM. Today Studio, Testnet Clarke, and Testnet
+Bradbury ship the same runner (Studio verified 2026-11-23, Clarke and Bradbury
+2026-12-22):
 
 | Network | GenVM executor | Header for new contracts |
 |---|---|---|
 | Studio v0.123 and later: `studio.genlayer.com` (CLI `studionet`), `studio-dev.genlayer.com` (CLI `studio-dev`; `studio-next.genlayer.com` is an alias of the same chain), local Studio (`localnet`) | v0.4 | `# v0.4.0` and `py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0` |
+| Testnet Clarke | v0.4 | `# v0.4.0` and `py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0` |
 | Testnet Bradbury (Phase 3, genesis 2026-11-24) | v0.4 | `# v0.4.0` and `py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0` |
 
 Bradbury Phase 2 (retired 2026-11-24) ran the v0.3 executor, with the header
@@ -47,7 +49,7 @@ the `__receive__` hook (a contract that defines it fails to load), changed
 
 Studio also keeps a legacy v0.2 executor: contracts pinned to an old runner
 (`py-genlayer:1jb45aa8…` and older) and written with the legacy API still
-deploy and run there. Bradbury rejects those pins. Never write new contracts
+deploy and run there. Clarke and Bradbury reject those pins. Never write new contracts
 against them; migrate old ones with the table in **Current API**.
 
 A pin the network does not ship fails every deploy with
@@ -71,7 +73,7 @@ transaction and cost no fees.
     -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"gen_getContractSchemaForCode\",\"params\":[\"0x$(xxd -p contract.py | tr -d '\n')\"]}"
   ```
 
-- **Testnet Bradbury: `gen_call` with `type: "deploy"`.** The testnet RPC has
+- **Testnet Clarke and Testnet Bradbury: `gen_call` with `type: "deploy"`.** The testnet RPC has
   no schema method, but it simulates a deploy, constructor included.
   `"status":{"code":0}` means the pin and API are right; an `execution failed`
   error means they are not. Studio accepts the same payload at
@@ -81,7 +83,8 @@ transaction and cost no fees.
   `genlayer-py` can build:
 
   ```python
-  # dryrun.py: python dryrun.py contract.py '["hello", 3]' | curl -s https://rpc-bradbury.genlayer.com -H 'content-type: application/json' -d @-
+  # dryrun.py: python dryrun.py contract.py '["hello", 3]' | curl -s https://rpc.clarke.genlayer.com -H 'content-type: application/json' -d @-
+  # Bradbury: https://rpc.bradbury.genlayer.com
   import json, sys
   from genlayer_py.abi import calldata
   from genlayer_py.abi.transactions import serialize
@@ -115,10 +118,10 @@ transaction and cost no fees.
   `genlayer-studio` repo (v0.123.0 pins `v0.6.0-rc14`).
 - **Never copy a pin from older docs, tutorials, or generated code** without
   checking it against the target network. Pins go stale with every GenVM
-  release. The contract examples on docs.genlayer.com still carried the legacy
-  `py-genlayer:1jb45aa8…` pin and the legacy API on 2026-11-23: they run on
-  Studio's legacy executor, fail on Bradbury, and are not the API to write new
-  contracts against.
+  release. Some reference pages on docs.genlayer.com still show the legacy API
+  (`from genlayer import *`, `gl.Contract`), and older tutorials carry the
+  legacy `py-genlayer:1jb45aa8…` pin. That pin runs only on Studio's legacy
+  executor and fails on Clarke and Bradbury with `runner malformed`.
 
 ### Diagnosing a failed deploy
 
@@ -133,12 +136,13 @@ On Studio, reproduce an import or schema error without a transaction by
 dry-running the same code with `gen_getContractSchemaForCode`. That call does
 not run `__init__`: when the constructor is what fails, send the `gen_call`
 deploy simulation above with the same constructor args instead (the error's
-`data.receipt.result` holds the base64-encoded error). On Testnet Bradbury a
-`FINISHED_WITH_ERROR` receipt does not include the error; the RPC returns it
+`data.receipt.result` holds the base64-encoded error). On Testnet Clarke and
+Testnet Bradbury a `FINISHED_WITH_ERROR` receipt does not include the error; the RPC returns it
 (`genlayer trace <txId>` in CLI 0.40 calls the same method):
 
 ```bash
-curl -s https://rpc-bradbury.genlayer.com -H 'content-type: application/json' \
+# Bradbury: https://rpc.bradbury.genlayer.com
+curl -s https://rpc.clarke.genlayer.com -H 'content-type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"gen_dbg_traceTransaction","params":[{"txID":"0x<tx hash>","round":0}]}'
 ```
 
@@ -258,7 +262,7 @@ The contract header declares the GenVM Python runner. Always pin a specific
 runner version hash that the target network ships. All GenLayer networks reject
 `test`, `latest`, and unversioned runner aliases in generated contracts.
 
-| Runner | v0.4 (Studio v0.123 and later, Testnet Bradbury Phase 3) | v0.3 (Bradbury Phase 2, retired) |
+| Runner | v0.4 (Studio v0.123 and later, Testnet Clarke, Testnet Bradbury Phase 3) | v0.3 (Bradbury Phase 2, retired) |
 |---|---|---|
 | `py-genlayer` | `kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0` | `babwp9t37jw9g4j2bccgn14g6x7x9s1f7dsmh7emvz735pz4zxa0` |
 | `py-genlayer-multi` | `ys9w7shpvsdswe2fhrxh7agke954catkqb28cngq5924zw9bzx80` | `2f6ynxqmzzg1dmcsaj5m2k1b1bgpe1y3850y7vhm8m2eewcvg130` |
@@ -266,7 +270,7 @@ runner version hash that the target network ships. All GenLayer networks reject
 
 These are the hashes in `genvm-manager` v0.6.0-rc14 (`executor/v0.4.0-rc1` and
 `executor/v0.3.0`). The `py-genlayer` v0.4 pin was dry-run on Studio on
-2026-11-23 and on Testnet Bradbury on 2026-11-25. The examples below use the
+2026-11-23 and on Testnet Clarke and Testnet Bradbury on 2026-12-22. The examples below use the
 v0.4 column; the v0.3 column only identifies contracts written for Bradbury
 Phase 2. For any other network or a newer release, check with **Finding the
 right pin for a network** above.
@@ -543,6 +547,21 @@ def __init__(self):
 - **Stat indexes** — maintain a `TreeMap[str, u256]` counter alongside collections for fast counts.
 - **Complex data in DynArray** — for storing structured data (dicts, nested objects), serialize to JSON string: `DynArray[str]` with `json.dumps()`/`json.loads()`.
 
+## Size and Message Limits
+
+Testnet Clarke and Testnet Bradbury enforce these per execution of a transaction (read from both on 2026-12-22; governance can change them):
+
+| Limit | Value | Error when exceeded |
+|---|---|---|
+| Results of all non-deterministic blocks together, encoded | 32,768 bytes | `out_of receipt nondet_output` |
+| All emitted messages together, encoded, including arguments and child contract code | 30,600 bytes | `out_of message_bytes` |
+| Number of emitted messages, including child deploys | 20 | `MaxNumOfMessagesExceeded` (consensus rejects the transaction; a `gen_call` dry-run does not catch it) |
+| Settlement-chain gas per transaction | 32,000,000 | Rejected by the chain RPC, or out of gas |
+
+- **Calldata** has no separate byte limit; the gas limit caps it. In practice one request carries about 31 KB, including contract code on a deploy. Split larger contracts into chunks: see [Deploying Large Contracts](https://docs.genlayer.com/developers/intelligent-contracts/deploying/large-contracts).
+- **Storage** has no fixed size limit. The fee budget of each transaction limits how much it can write.
+- Return a label, number, or short summary from a non-deterministic block, not the whole page. Send a key or hash in a message, not the content. Process large batches a fixed number of items at a time.
+
 ## LLM Resilience
 
 LLMs return unpredictable formats. Always defensively parse.
@@ -682,7 +701,7 @@ def __init__(self, num_workers: int):
 
 Salted deploys are the one place where these examples differ between the v0.3 and v0.4 runners, which matters when migrating a Bradbury Phase 2 contract:
 
-- **v0.4 runner (Studio v0.123 and later, Testnet Bradbury Phase 3):** `gl.contract.deploy(code=, args=, kwargs=, salted=int | gl.contract.Salted | None, value=, on="decided" | "finalized")`. The `salt_nonce=` keyword does not exist (`TypeError: deploy() got an unexpected keyword argument 'salt_nonce'`). Only `salted=gl.contract.Salted(n)` makes `deploy()` return the child's address; a plain `int` salt deploys at a fixed address but returns `None`. To predict the child address, call `gl.contract.Salted(n).resolve()`: it calls `predictGhostAddress(n, gl.message.contract_address)` on the settlement-chain factory at `gl.message.create2["deployer"]`, so the result depends on the salt and the deploying contract address. `Salted.resolve_hardcoded()` computes the same locally from a hardcoded formula, which can go stale if governance changes the factory's derivation; prefer `resolve()`.
+- **v0.4 runner (Studio v0.123 and later, Testnet Clarke, Testnet Bradbury Phase 3):** `gl.contract.deploy(code=, args=, kwargs=, salted=int | gl.contract.Salted | None, value=, on="decided" | "finalized")`. The `salt_nonce=` keyword does not exist (`TypeError: deploy() got an unexpected keyword argument 'salt_nonce'`). Only `salted=gl.contract.Salted(n)` makes `deploy()` return the child's address; a plain `int` salt deploys at a fixed address but returns `None`. To predict the child address, call `gl.contract.Salted(n).resolve()`: it calls `predictGhostAddress(n, gl.message.contract_address)` on the settlement-chain factory at `gl.message.create2["deployer"]`, so the result depends on the salt and the deploying contract address. `Salted.resolve_hardcoded()` computes the same locally from a hardcoded formula, which can go stale if governance changes the factory's derivation; prefer `resolve()`.
 - **v0.3 runner (Bradbury Phase 2, retired):** `gl.contract.deploy(code=, args=, kwargs=, salt_nonce=int, value=, on="decided" | "finalized")`. It returns the child's address when `salt_nonce` is non-zero and `None` when it is `0`. `salted=`, `gl.contract.Salted`, and `gl.message.create2` do not exist there.
 
 On both, `gl.deploy_contract` no longer exists and `on="accepted"` is not a valid value for `deploy()`.

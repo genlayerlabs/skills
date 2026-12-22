@@ -23,6 +23,7 @@ gltest tests/integration/ -v -s
 # Against specific network
 gltest tests/integration/ -v -s --network localnet
 gltest tests/integration/ -v -s --network studionet
+gltest tests/integration/ -v -s --network testnet_clarke    # genlayer-test 0.30.2 or later
 gltest tests/integration/ -v -s --network testnet_bradbury
 ```
 
@@ -128,6 +129,10 @@ networks:
     # GenLayer Studio running locally
   studionet: {}
     # studio.genlayer.com: no funding needed (0 GEN balance is fine), but every deploy and write must carry fees
+  testnet_clarke:
+    accounts:
+      - "${ACCOUNT_PRIVATE_KEY_1}"
+      - "${ACCOUNT_PRIVATE_KEY_2}"
   testnet_bradbury:
     accounts:
       - "${ACCOUNT_PRIVATE_KEY_1}"
@@ -155,7 +160,7 @@ def test_expensive_operation():
 - **GLSim** (`pip install genlayer-test[sim]`, `glsim --port 4000 --validators 5`) — lightweight, no Docker, ~1s startup. Runs Python natively, not in GenVM. Good for fast iteration.
 - **Studio local** (`genlayer up`) — full GenVM, real consensus, Docker required. Validates runtime compatibility.
 - **studio.genlayer.com** (StudioNet) — hosted Studio, no setup, rate-limited (see Common Issues). **No tokens required, but not gasless:** since Studio v0.123 every deploy and write must carry estimated fees (see "Fees on Studio v0.123 and later"). Accounts with 0 GEN balance can then deploy and run tests normally.
-- **Testnet Bradbury** — real network, requires funded accounts.
+- **Testnet Clarke**, **Testnet Bradbury** — real networks, require funded accounts.
 
 ## When to Use Integration Tests
 
